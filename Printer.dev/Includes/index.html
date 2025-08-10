@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>3D Printer Info</title>
+    <h1>3D Printer Info Dashboard</h1>
+</head>
+<body>
+    <h2>Printer Status</h2>
+    <div id="status"></div>
+
+    <h2>Printer Info</h2>
+    <form id="printerForm">
+        <textarea id="printerJson" rows="3" cols="50" placeholder='{"lan_device": "192.168.1.100"}'></textarea><br>
+        <button type="submit">Submit</button>
+    </form>
+    <div id="formResult"></div>
+
+    <script>
+    async function fetchPrinterInfo() {
+        const res = await fetch('/api/printer');
+        const data = await res.json();
+        let html = '';
+        if (data.length === 0) {
+            html = '<em>No printer info received yet.</em>';
+        } else {
+            html = data.map((printer, idx) => {
+                return `
+                    <div style="border:1px solid #ccc; margin:10px; padding:10px;">
+                        <strong>Printer #${idx+1}</strong><br>
+                        LAN Device: ${printer.lan_device ? printer.lan_device : '<em>Not provided</em>'}<br>
+                    </div>
+                `;
+            }).join('');
+        }
+        document.getElementById('status').innerHTML = html;
+    }
+    fetchPrinterInfo();
+    setInterval(fetchPrinterInfo, 5000);
+
+    document.getElementById('printerForm').onsubmit = async function(e) {
+        e.preventDefault();
+        const jsonText = document.getElementById('printerJson').value;
+        let jsonData;
+        try {
+            jsonData = JSON.parse(jsonText);
+        } catch (err) {
+            document.getElementById('formResult').innerText = 'Invalid JSON!';
+            return;
+        }
+        const res = await fetch('/api/printer', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(jsonData)
+        });
+        const result = await res.json();
+        document.getElementById('formResult').innerText = result.message;
+        fetchPrinterInfo();
+    };
+    </script>
+</body>
+</html>
